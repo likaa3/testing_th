@@ -1,1 +1,10 @@
-AWS_ACCESS_KEY_ID=AKIAW3MEFBJAGHDIJ4MJ
+# FAKE credentials for testing the TruffleHog workflow. Not real, not connected to any account.
+
+# .env style
+AWS_ACCESS_KEY_ID=AKIABPBASS5IMX3ORYGU
+AWS_SECRET_ACCESS_KEY=mB987aPaEkujQvAexNfo08kqXSnZb3owTXkiy01Q
+
+# ~/.aws/credentials style
+[default]
+aws_access_key_id = AKIAYG3VGQUVD6UVBVKI
+aws_secret_access_key = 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
