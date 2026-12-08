@@ -2,7 +2,11 @@ name: TruffleHog Secrets Scan
 
 on:
   pull_request:
-    branches: [main, master]      
+    branches: [main, master]
+
+permissions:
+  contents: read
+  pull-requests: write
 
 jobs:
   trufflehog:
@@ -10,7 +14,32 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0          
-      - uses: trufflesecurity/trufflehog@main
-        with:
-          extra_args: --results=verified,unverified,unknown  
+          fetch-depth: 0
+
+      - name: Install TruffleHog
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh \
+            | sh -s -- -b "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Scan PR commits
+        run: |
+          trufflehog git "file://$GITHUB_WORKSPACE" \
+            --since-commit "${{ github.event.pull_request.base.sha }}" --branch HEAD \
+            --json > "$RUNNER_TEMP/results.jsonl"
+
+      - name: Print results
+        id: report
+        run: python3 .github/scripts/trufflehog_report.py "$RUNNER_TEMP/results.jsonl" "$RUNNER_TEMP/comment.md"
+
+      - name: Comment on the PR and fail the build
+        if: steps.report.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr comment "${{ github.event.pull_request.number }}" \
+            --body-file "$RUNNER_TEMP/comment.md" --edit-last --create-if-none \
+            || echo "::warning::Could not post the PR comment"
+          echo "::error::TruffleHog detected hardcoded secrets"
+          exit 1
+
